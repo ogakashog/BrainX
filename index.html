@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrainX - AI Assistant</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <meta name="description"
+    content="A modern dark AI chat interface with Groq API support, markdown rendering, and local history." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+
+<body>
+  <div id="statusBadge" class="status-badge status-badge--top-right">
+    <span class="status-dot"></span>
+    <span>Ready</span>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar__logo-container">
+        <img src="logo.png" alt="BrainX Logo" class="sidebar__logo">
+      </div>
+      <nav class="sidebar__nav">
+        <a class="sidebar__icon sidebar__icon--active" href="#" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z" />
+          </svg>
+        </a>
+        <button id="chatHistoryToggle" class="sidebar__icon" type="button" aria-label="Chat">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6A2.5 2.5 0 0 1 16.5 15H10l-4.5 4v-4A2.5 2.5 0 0 1 3 12.5z" />
+          </svg>
+        </button>
+        <button class="sidebar__icon" type="button" aria-label="Search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13m0-2a8.5 8.5 0 1 0 5.33 15.13l4.52 4.52 1.41-1.41-4.52-4.52A8.5 8.5 0 0 0 10.5 2" />
+          </svg>
+        </button>
+        <button id="themeToggle" class="sidebar__icon" type="button" aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="m12 8.75 1.14-2.3 2.53.37.37 2.53L18.25 12l-2.21 2.65-.37 2.53-2.53.37L12 15.25l-2.3 1.3-2.53-.37-.37-2.53L4.75 12l2.05-2.65.37-2.53 2.53-.37zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5" />
+          </svg>
+          <span id="themeLabel" class="sr-only">Light</span>
+        </button>
+      </nav>
+
+      <div class="sidebar__footer">
+        <button id="clearChatBtn" class="sidebar__icon" type="button" aria-label="Clear chat">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9 3h6l1 2h4v2H4V5h4zm1 7h2v8h-2zm4 0h2v8h-2zM7 8h10l-.8 11.2A2 2 0 0 1 14.21 21H9.79a2 2 0 0 1-1.99-1.8z" />
+          </svg>
+        </button>
+        <div class="sidebar__avatar" aria-label="Profile avatar">F</div>
+      </div>
+    </aside>
+
+    <div id="historyPanel" class="history-panel" aria-label="Chat history">
+      <div class="history-panel__header">
+        <h3>Recent Chats</h3>
+        <span id="historyCount" class="history-count">0</span>
+      </div>
+      <div id="historyList" class="history-list" aria-live="polite"></div>
+    </div>
+
+    <main class="chat-layout">
+      <section class="chat-panel">
+        <div id="messages" class="messages" aria-live="polite" aria-label="Chat messages"></div>
+        <div id="emptyState" class="empty-state">
+          <div class="empty-state__content">
+            <p class="empty-state__eyebrow">BrainX</p>
+            <h1>Hi there</h1>
+            <h2>What would you like to know?</h2>
+          </div>
+        </div>
+      </section>
+
+      <form id="chatForm" class="composer">
+        <div class="composer__panel">
+          <div class="composer__controls sr-only" aria-hidden="true">
+            <input id="modelInput" type="hidden" value="llama-3.3-70b-versatile" />
+            <input id="proxyUrlInput" type="hidden" value="" />
+          </div>
+
+          <label class="sr-only" for="messageInput">Message</label>
+          <div class="composer__box">
+            <textarea id="messageInput" rows="1" maxlength="6000" placeholder="Ask anything"></textarea>
+
+            <button id="sendButton" class="send-button" type="submit" aria-label="Send message">
+              <span class="send-button__label">
+                <svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </span>
+              <span class="send-button__spinner" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <template id="messageTemplate">
+    <article class="message">
+      <div class="message__avatar"></div>
+      <div class="message__body">
+        <div class="message__meta">
+          <span class="message__role"></span>
+          <span class="message__time"></span>
+        </div>
+        <div class="message__bubble"></div>
+        <div class="message__actions"></div>
+      </div>
+    </article>
+  </template>
+
+  <template id="typingTemplate">
+    <article class="message message--assistant message--typing">
+      <div class="message__avatar">
+        <img src="logo.png" alt="" class="avatar-img">
+      </div>
+      <div class="message__body">
+        <div class="message__meta">
+          <span class="message__role">BrainX</span>
+          <span class="message__time">typing...</span>
+        </div>
+        <div class="message__bubble typing-indicator" aria-label="Assistant is typing">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script src="script.js?v=3"></script>
+</body>
+
+</html>
